@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>儿童识字小报生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #FFF5E6 0%, #FFE4C4 50%, #FFDAB9 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: #FF6B6B;
+            text-shadow: 2px 2px 0 #FFE66D;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #4ECDC4;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #E8E8E8;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4ECDC4;
+        }
+
+        .api-key-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .api-key-group input {
+            flex: 1;
+        }
+
+        .save-btn {
+            background: #4ECDC4;
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .save-btn:hover {
+            background: #3DBDB5;
+        }
+
+        .vocab-preview {
+            background: #FFF9E6;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 12px;
+        }
+
+        .vocab-preview-title {
+            font-size: 13px;
+            color: #FF9F43;
+            margin-bottom: 8px;
+        }
+
+        .vocab-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .vocab-tag {
+            background: white;
+            color: #666;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            border: 1px solid #FFE0B2;
+        }
+
+        .vocab-tag .pinyin {
+            color: #999;
+            font-size: 10px;
+            margin-right: 4px;
+        }
+
+        .generate-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #FF6B6B 0%, #FF9F43 100%);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 16px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 16px;
+        }
+
+        .generate-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255,107,107,0.4);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status-section {
+            display: none;
+            text-align: center;
+        }
+
+        .status-section.active {
+            display: block;
+        }
+
+        .status-text {
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #E8E8E8;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ECDC4, #44A08D);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .result-section {
+            display: none;
+        }
+
+        .result-section.active {
+            display: block;
+        }
+
+        .result-image {
+            width: 100%;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .error-msg {
+            color: #FF6B6B;
+            background: #FFF0F0;
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        .retry-btn {
+            background: #FF6B6B;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>儿童识字小报生成器</h1>
+            <p>选择主题，输入标题，一键生成专属识字小报</p>
+        </div>
+
+        <div class="card">
+            <div class="card-title">API 设置</div>
+            <div class="form-group">
+                <label>API Key（用于调用图片生成服务）</label>
+                <div class="api-key-group">
+                    <input type="password" id="apiKey" placeholder="请输入 API Key">
+                    <button class="save-btn" onclick="saveApiKey()">保存</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">小报设置</div>
+            <div class="form-group">
+                <label>主题/场景</label>
+                <select id="themeSelect" onchange="onThemeChange()">
+                    <option value="">-- 请选择主题 --</option>
+                    <option value="chāo shì">超市</option>
+                    <option value="yī yuàn">医院</option>
+                    <option value="gōng yuán">公园</option>
+                    <option value="xué xiào">学校</option>
+                    <option value="jiā tíng">家庭</option>
+                    <option value="cān tīng">餐厅</option>
+                    <option value="custom">自定义...</option>
+                </select>
+            </div>
+            <div class="form-group" id="customThemeGroup" style="display:none;">
+                <label>自定义主题</label>
+                <input type="text" id="customTheme" placeholder="请输入自定义主题">
+            </div>
+            <div class="form-group">
+                <label>小报标题</label>
+                <input type="text" id="title" placeholder="例如：《走进超市》">
+            </div>
+
+            <div class="vocab-preview" id="vocabPreview">
+                <div class="vocab-preview-title">将包含的词汇（共约 15-20 个）</div>
+                <div class="vocab-tags" id="vocabTags">
+                    <span style="color:#999;font-size:13px;">请先选择主题</span>
+                </div>
+            </div>
+        </div>
+
+        <button class="generate-btn" id="generateBtn" onclick="generatePoster()">
+            生成小报
+        </button>
+
+        <div class="card status-section" id="statusSection">
+            <div class="card-title">生成进度</div>
+            <div class="status-text" id="statusText">正在连接服务器...</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <div class="card result-section" id="resultSection">
+            <div class="card-title">生成结果</div>
+            <img class="result-image" id="resultImage" alt="生成的小报">
+            <div id="resultActions" style="margin-top:16px;text-align:center;">
+                <button class="retry-btn" onclick="downloadImage()">下载图片</button>
+                <button class="retry-btn" onclick="resetForm()" style="background:#4ECDC4;margin-left:8px;">继续生成</button>
+            </div>
+        </div>
+
+        <div id="errorSection" style="display:none;">
+            <div class="error-msg" id="errorMsg"></div>
+            <button class="retry-btn" onclick="resetForm()">重新尝试</button>
+        </div>
+    </div>
+
+    <script>
+        // 预定义主题词汇库
+        const themeVocabularies = {
+            'chāo shì': {
+                name: '超市',
+                core: [
+                    { pinyin: 'shōu yín yuán', hanzi: '收银员' },
+                    { pinyin: 'huò jià', hanzi: '货架' },
+                    { pinyin: 'tuī chē', hanzi: '推车' },
+                    { pinyin: 'shōu yín tái', hanzi: '收银台' }
+                ],
+                items: [
+                    { pinyin: 'píng guǒ', hanzi: '苹果' },
+                    { pinyin: 'niú nǎi', hanzi: '牛奶' },
+                    { pinyin: 'miàn bāo', hanzi: '面包' },
+                    { pinyin: 'shuǐ guǒ', hanzi: '水果' },
+                    { pinyin: 'qīng cài', hanzi: '青菜' },
+                    { pinyin: 'jī dàn', hanzi: '鸡蛋' },
+                    { pinyin: 'kuài zǐ', hanzi: '筷子' },
+                    { pinyin: 'zhǐ bēi', hanzi: '纸杯' }
+                ],
+                environment: [
+                    { pinyin: 'chū kǒu', hanzi: '出口' },
+                    { pinyin: 'rù kǒu', hanzi: '入口' },
+                    { pinyin: 'dēng', hanzi: '灯' },
+                    { pinyin: 'qiáng', hanzi: '墙' },
+                    { pinyin: 'guǎng gào pái', hanzi: '广告牌' }
+                ]
+            },
+            'yī yuàn': {
+                name: '医院',
+                core: [
+                    { pinyin: 'yī shēng', hanzi: '医生' },
+                    { pinyin: 'hù shi', hanzi: '护士' },
+                    { pinyin: 'bìng chuáng', hanzi: '病床' },
+                    { pinyin: 'tǐ wēn jì', hanzi: '体温计' }
+                ],
+                items: [
+                    { pinyin: 'yào', hanzi: '药' },
+                    { pinyin: 'zhēn', hanzi: '针' },
+                    { pinyin: 'bēi zi', hanzi: '杯子' },
+                    { pinyin: 'shuǐ', hanzi: '水' },
+                    { pinyin: 'kǒu zhào', hanzi: '口罩' },
+                    { pinyin: 'bái dà guà', hanzi: '白大褂' },
+                    { pinyin: 'ting zhěn tái', hanzi: '听诊台' },
+                    { pinyin: 'bào gào dān', hanzi: '报告单' }
+                ],
+                environment: [
+                    { pinyin: 'zhěn suǒ', hanzi: '诊所' },
+                    { pinyin: 'guà hào chù', hanzi: '挂号处' },
+                    { pinyin: 'qǐng wú yān', hanzi: '请勿吸烟' },
+                    { pinyin: 'mén', hanzi: '门' },
+                    { pinyin: 'chuāng hu', hanzi: '窗户' }
+                ]
+            },
+            'gōng yuán': {
+                name: '公园',
+                core: [
+                    { pinyin: 'qiū qiān', hanzi: '秋千' },
+                    { pinyin: 'huá tī', hanzi: '滑梯' },
+                    { pinyin: 'cháng yǐ', hanzi: '长椅' },
+                    { pinyin: 'sōng shǔ', hanzi: '松鼠' }
+                ],
+                items: [
+                    { pinyin: 'huā', hanzi: '花' },
+                    { pinyin: 'cǎo', hanzi: '草' },
+                    { pinyin: 'shù', hanzi: '树' },
+                    { pinyin: 'niǎo', hanzi: '鸟' },
+                    { pinyin: 'pēn quán', hanzi: '喷泉' },
+                    { pinyin: 'lù dēng', hanzi: '路灯' },
+                    { pinyin: 'pá tī', hanzi: '爬梯' },
+                    { pinyin: 'shā kēng', hanzi: '沙坑' }
+                ],
+                environment: [
+                    { pinyin: 'xiǎo lù', hanzi: '小路' },
+                    { pinyin: 'hú', hanzi: '湖' },
+                    { pinyin: 'qiáo', hanzi: '桥' },
+                    { pinyin: 'fēng jǐng', hanzi: '风景' },
+                    { pinyin: 'gōng yuán', hanzi: '公园' }
+                ]
+            },
+            'xué xiào': {
+                name: '学校',
+                core: [
+                    { pinyin: 'jiǎng tái', hanzi: '讲台' },
+                    { pinyin: 'hēi bǎn', hanzi: '黑板' },
+                    { pinyin: 'kè zhuō', hanzi: '课桌' },
+                    { pinyin: 'jiào shì', hanzi: '教室' }
+                ],
+                items: [
+                    { pinyin: 'yǐ zi', hanzi: '椅子' },
+                    { pinyin: ' tú shū', hanzi: '图书' },
+                    { pinyin: 'bǐ', hanzi: '笔' },
+                    { pinyin: 'bǐn dáo', hanzi: '笔袋' },
+                    { pinyin: 'qiān bǐ', hanzi: '铅笔' },
+                    { pinyin: 'xiàng pí', hanzi: '橡皮' },
+                    { pinyin: 'zuò yè běn', hanzi: '作业本' },
+                    { pinyin: 'shū bāo', hanzi: '书包' }
+                ],
+                environment: [
+                    { pinyin: 'yùn dòng chǎng', hanzi: '运动场' },
+                    { pinyin: 'cāo chǎng', hanzi: '操场' },
+                    { pinyin: 'tóu yǐn', hanzi: '投影' },
+                    { pinyin: 'guó qí', hanzi: '国旗' },
+                    { pinyin: 'zhōng', hanzi: '钟' }
+                ]
+            },
+            'jiā tíng': {
+                name: '家庭',
+                core: [
+                    { pinyin: 'kè tīng', hanzi: '客厅' },
+                    { pinyin: 'wò shì', hanzi: '卧室' },
+                    { pinyin: 'chú fáng', hanzi: '厨房' },
+                    { pinyin: 'xǐ shǒu jiān', hanzi: '洗手间' }
+                ],
+                items: [
+                    { pinyin: 'chuáng', hanzi: '床' },
+                    { pinyin: 'zhuō zi', hanzi: '桌子' },
+                    { pinyin: 'yǐ zi', hanzi: '椅子' },
+                    { pinyin: 'diàn shì', hanzi: '电视' },
+                    { pinyin: 'shā fā', hanzi: '沙发' },
+                    { pinyin: 'bīng xiāng', hanzi: '冰箱' },
+                    { pinyin: 'xǐ yī jī', hanzi: '洗衣机' },
+                    { pinyin: 'dēng', hanzi: '灯' }
+                ],
+                environment: [
+                    { pinyin: 'mén', hanzi: '门' },
+                    { pinyin: 'chuāng hu', hanzi: '窗户' },
+                    { pinyin: 'lǒu tuán', hanzi: '楼梯' },
+                    { pinyin: 'yáng tái', hanzi: '阳台' },
+                    { pinyin: 'qiáng', hanzi: '墙' }
+                ]
+            },
+            'cān tīng': {
+                name: '餐厅',
+                core: [
+                    { pinyin: 'cān zhuō', hanzi: '餐桌' },
+                    { pinyin: 'yǐ zi', hanzi: '椅子' },
+                    { pinyin: 'fú wù yuán', hanzi: '服务员' },
+                    { pinyin: 'cài dān', hanzi: '菜单' }
+                ],
+                items: [
+                    { pinyin: 'wǎn', hanzi: '碗' },
+                    { pinyin: 'kuài zǐ', hanzi: '筷子' },
+                    { pinyin: 'sháo zi', hanzi: '勺子' },
+                    { pinyin: 'bēi zi', hanzi: '杯子' },
+                    { pinyin: 'zhēn guǒ', hanzi: '蒸锅' },
+                    { pinyin: 'fàn', hanzi: '饭' },
+                    { pinyin: 'cài', hanzi: '菜' },
+                    { pinyin: 'tāng', hanzi: '汤' }
+                ],
+                environment: [
+                    { pinyin: 'chú shī', hanzi: '厨师' },
+                    { pinyin: 'shōu yín tái', hanzi: '收银台' },
+                    { pinyin: 'zhuō bù', hanzi: '桌布' },
+                    { pinyin: 'huā píng', hanzi: '花瓶' },
+                    { pinyin: 'dēng', hanzi: '灯' }
+                ]
+            }
+        };
+
+        // 获取当前主题
+        function getCurrentTheme() {
+            const select = document.getElementById('themeSelect').value;
+            if (select === 'custom') {
+                return document.getElementById('customTheme').value.trim();
+            }
+            return select;
+        }
+
+        // 获取词汇
+        function getVocabulary(theme) {
+            return themeVocabularies[theme] || null;
+        }
+
+        // 主题变更处理
+        function onThemeChange() {
+            const select = document.getElementById('themeSelect').value;
+            const customGroup = document.getElementById('customThemeGroup');
+            const vocabTags = document.getElementById('vocabTags');
+
+            if (select === 'custom') {
+                customGroup.style.display = 'block';
+                vocabTags.innerHTML = '<span style="color:#999;font-size:13px;">请输入自定义主题</span>';
+            } else if (select) {
+                customGroup.style.display = 'none';
+                const vocab = getVocabulary(select);
+                if (vocab) {
+                    const allWords = [...vocab.core, ...vocab.items, ...vocab.environment];
+                    vocabTags.innerHTML = allWords.map(w =>
+                        `<span class="vocab-tag"><span class="pinyin">${w.pinyin}</span>${w.hanzi}</span>`
+                    ).join('');
+                }
+            } else {
+                customGroup.style.display = 'none';
+                vocabTags.innerHTML = '<span style="color:#999;font-size:13px;">请先选择主题</span>';
+            }
+        }
+
+        // 保存 API Key
+        function saveApiKey() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (apiKey) {
+                localStorage.setItem('nanoBananaApiKey', apiKey);
+                alert('API Key 已保存');
+            }
+        }
+
+        // 加载保存的 API Key
+        function loadApiKey() {
+            const saved = localStorage.getItem('nanoBananaApiKey');
+            if (saved) {
+                document.getElementById('apiKey').value = saved;
+            }
+        }
+
+        // 构建提示词
+        function buildPrompt(theme, title) {
+            const vocab = getVocabulary(theme);
+            let vocabPart = '';
+
+            if (vocab) {
+                const coreWords = vocab.core.map(w => `${w.pinyin} ${w.hanzi}`).join(', ');
+                const itemWords = vocab.items.map(w => `${w.pinyin} ${w.hanzi}`).join(', ');
+                const envWords = vocab.environment.map(w => `${w.pinyin} ${w.hanzi}`).join(', ');
+
+                vocabPart = `**1. 核心角色与设施：**
+${coreWords}
+
+**2. 常见物品/工具：**
+${itemWords}
+
+**3. 环境与装饰：**
+${envWords}`;
+            }
+
+            return `请生成一张儿童识字小报《${theme === 'custom' ? document.getElementById('customTheme').value : theme}》，竖版 A4，学习小报版式，适合 5–9 岁孩子 认字与看图识物。
+
+# 一、小报标题区（顶部）
+
+**顶部居中大标题**：《${title}》
+* **风格**：十字小报 / 儿童学习报感
+* **文本要求**：大字、醒目、卡通手写体、彩色描边
+* **装饰**：周围添加与 ${theme} 相关的贴纸风装饰，颜色鲜艳
+
+# 二、小报主体（中间主画面）
+
+画面中心是一幅 **卡通插画风的「${theme}」场景**：
+* **整体气氛**：明亮、温暖、积极
+* **构图**：物体边界清晰，方便对应文字，不要过于拥挤。
+
+**场景分区与核心内容**
+1.  **核心区域 A（主要对象）**：表现 ${theme} 的核心活动。
+2.  **核心区域 B（配套设施）**：展示相关的工具或物品。
+3.  **核心区域 C（环境背景）**：体现环境特征（如墙面、指示牌等）。
+
+**主题人物**
+* **角色**：1 位可爱卡通人物（职业/身份：与 ${theme} 匹配）。
+* **动作**：正在进行与场景相关的自然互动。
+
+# 三、必画物体与识字清单（Generated Content）
+
+**请务必在画面中清晰绘制以下物体，并为其预留贴标签的位置：**
+
+${vocabPart}
+
+*(注意：画面中的物体数量不限于此，但以上列表必须作为重点描绘对象)*
+
+# 四、识字标注规则
+
+对上述清单中的物体，贴上中文识字标签：
+* **格式**：两行制（第一行拼音带声调，第二行简体汉字）。
+* **样式**：彩色小贴纸风格，白底黑字或深色字，清晰可读。
+* **排版**：标签靠近对应的物体，不遮挡主体。
+
+# 五、画风参数
+* **风格**：儿童绘本风 + 识字小报风
+* **色彩**：高饱和、明快、温暖 (High Saturation, Warm Tone)
+* **质量**：8k resolution, high detail, vector illustration style, clean lines.`;
+        }
+
+        // 更新进度
+        function updateProgress(percent, text) {
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('statusText').textContent = text;
+        }
+
+        // 显示状态区
+        function showStatus() {
+            document.getElementById('statusSection').classList.add('active');
+            document.getElementById('resultSection').classList.remove('active');
+            document.getElementById('errorSection').style.display = 'none';
+            document.getElementById('generateBtn').disabled = true;
+        }
+
+        // 隐藏状态区
+        function hideStatus() {
+            document.getElementById('statusSection').classList.remove('active');
+            document.getElementById('generateBtn').disabled = false;
+        }
+
+        // 显示结果
+        function showResult(imageUrl) {
+            document.getElementById('statusSection').classList.remove('active');
+            document.getElementById('resultSection').classList.add('active');
+            document.getElementById('resultImage').src = imageUrl;
+            document.getElementById('generateBtn').disabled = false;
+        }
+
+        // 显示错误
+        function showError(message) {
+            document.getElementById('statusSection').classList.remove('active');
+            document.getElementById('errorSection').style.display = 'block';
+            document.getElementById('errorMsg').textContent = message;
+            document.getElementById('generateBtn').disabled = false;
+        }
+
+        // 重置表单
+        function resetForm() {
+            document.getElementById('statusSection').classList.remove('active');
+            document.getElementById('resultSection').classList.remove('active');
+            document.getElementById('errorSection').style.display = 'none';
+            document.getElementById('generateBtn').disabled = false;
+            document.getElementById('progressFill').style.width = '0%';
+        }
+
+        // 生成小报
+        async function generatePoster() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const theme = getCurrentTheme();
+            const title = document.getElementById('title').value.trim();
+
+            // 验证
+            if (!apiKey) {
+                alert('请输入 API Key');
+                return;
+            }
+            if (!theme) {
+                alert('请选择或输入主题');
+                return;
+            }
+            if (!title) {
+                alert('请输入小报标题');
+                return;
+            }
+
+            showStatus();
+            updateProgress(10, '正在构建提示词...');
+
+            const prompt = buildPrompt(theme, title);
+
+            updateProgress(30, '正在连接服务器...');
+
+            try {
+                // 创建任务
+                const createResponse = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'nano-banana-pro',
+                        input: {
+                            prompt: prompt,
+                            image_input: [],
+                            aspect_ratio: '3:4',
+                            resolution: '2K',
+                            output_format: 'png'
+                        }
+                    })
+                });
+
+                const createData = await createResponse.json();
+
+                if (createData.code !== 200 || !createData.data?.taskId) {
+                    throw new Error(createData.msg || '创建任务失败');
+                }
+
+                const taskId = createData.data.taskId;
+                updateProgress(50, '任务已创建，正在等待生成...');
+
+                // 轮询状态
+                let retries = 0;
+                const maxRetries = 60;
+
+                const pollStatus = async () => {
+                    if (retries >= maxRetries) {
+                        throw new Error('生成超时，请稍后重试');
+                    }
+
+                    const statusResponse = await fetch(
+                        `https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`,
+                        {
+                            headers: {
+                                'Authorization': `Bearer ${apiKey}`
+                            }
+                        }
+                    );
+
+                    const statusData = await statusResponse.json();
+
+                    if (statusData.code !== 200) {
+                        throw new Error(statusData.msg || '查询状态失败');
+                    }
+
+                    const state = statusData.data.state;
+                    const progress = 50 + Math.min(retries * 1.5, 45);
+
+                    if (state === 'success') {
+                        updateProgress(100, '生成完成！');
+                        try {
+                            const resultJson = JSON.parse(statusData.data.resultJson);
+                            const imageUrl = resultJson.resultUrls?.[0];
+                            if (imageUrl) {
+                                setTimeout(() => showResult(imageUrl), 500);
+                            } else {
+                                throw new Error('未获取到图片地址');
+                            }
+                        } catch (e) {
+                            throw new Error('解析结果失败: ' + e.message);
+                        }
+                    } else if (state === 'fail') {
+                        throw new Error(statusData.data.failMsg || '生成失败');
+                    } else {
+                        retries++;
+                        updateProgress(progress, `正在生成... ${Math.round(progress)}%`);
+                        await new Promise(resolve => setTimeout(resolve, 2000));
+                        return pollStatus();
+                    }
+                };
+
+                await pollStatus();
+
+            } catch (error) {
+                hideStatus();
+                showError(error.message || '发生错误，请检查 API Key 和网络连接');
+            }
+        }
+
+        // 下载图片
+        function downloadImage() {
+            const img = document.getElementById('resultImage');
+            const url = img.src;
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `儿童识字小报_${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadApiKey();
+        });
+    </script>
+</body>
+</html>
